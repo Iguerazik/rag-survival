@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const S = {};
 const add = (id, n, max, k, d, o = {}) => { if (S[id]) throw new Error('duplicado ' + id); S[id] = { n, max, k, d, ...o }; return id; };
 // k: melee | bolt | ball | area | self | zone | trap | heal | healzone | buff | debuff | revive | passive
-// r alcance · cd recarga · m multiplicador · rad raio · el elemento · ic ícone existente · fx efeito existente
+// r alcance · cd recarga · m multiplicador · rad raio · el elemento · ic ícone existente · icv giro de cor do ícone (V27: skills da mesma classe que dividem o desenho) · fx efeito existente
 // st: stun/freeze/stone [chance, +chance/nv, seg] · slow [fator, seg] · poison [mult/s, seg] · vuln [base, /nv, seg] · knock px · lex
 // stats: passiva = valor por nível; buff = [base, por nível]
 const sword = {
@@ -42,7 +42,7 @@ const sword = {
   add('windcutter','Cortador de Vento',5,'self','Corte de vento em todos ao seu redor.',{rad:118,cd:3.1,m:1.9,el:'wind',ic:'magnum',fx:'magnum'}),
   add('hundredspear','Cem Lanças',5,'melee','Sequência de estocadas muito forte em um alvo.',{r:140,cd:2.9,m:3.0,ic:'pierce',fx:'pierce'}),
   add('crushstrike','Golpe Esmagador',5,'melee','Golpe pesado que atordoa o alvo.',{r:130,cd:4.4,m:3.2,st:{stun:[.35,.05,1.5]},ic:'bowling',fx:'bowling'}),
-  add('stormblast','Explosão Tempestuosa',5,'area','Explosão de energia rúnica na área do alvo.',{r:330,rad:115,cd:4.6,m:2.7,ic:'magnum',fx:'storm'}),
+  add('stormblast','Explosão Tempestuosa',5,'area','Explosão de energia rúnica na área do alvo.',{r:330,rad:115,cd:4.6,m:2.7,ic:'magnum',icv:200,fx:'storm'}),
  ],
 };
 const mage = {
@@ -111,11 +111,11 @@ const archer = {
   add('aimed','Disparo Certeiro',5,'bolt','Tiro carregado com dano muito alto.',{r:460,cd:3.55,m:3.2,ic:'aimed',fx:'aimed'}),
   add('wargtrain','Vínculo com o Lobo',1,'passive','Passiva: um lobo passa a acompanhar você e libera o Disparo Selvagem. +4% de dano.',{stats:{dmg:.04},ic:'wargstrike'}),
   add('wargstrike','Disparo Selvagem',5,'bolt','O Warg avança contra o alvo.',{r:395,cd:4.4,m:2.6,ic:'wargstrike',fx:'wargstrike',req:'wargtrain'}),
-  add('wargbite','Mordida do Lobo',5,'bolt','O lobo morde o alvo e o prende no lugar.',{r:360,cd:4.8,m:2.2,st:{stun:[.6,.06,1.6]},ic:'wargstrike',fx:'wargstrike',req:'wargtrain'}),
-  add('wargdash','Investida do Lobo',5,'area','O lobo avança e atropela os monstros da área.',{r:330,rad:95,cd:3.8,m:2.3,st:{knock:30},ic:'wargstrike',fx:'wargstrike',req:'wargtrain'}),
+  add('wargbite','Mordida do Lobo',5,'bolt','O lobo morde o alvo e o prende no lugar.',{r:360,cd:4.8,m:2.2,st:{stun:[.6,.06,1.6]},ic:'wargstrike',icv:320,fx:'wargstrike',req:'wargtrain'}),
+  add('wargdash','Investida do Lobo',5,'area','O lobo avança e atropela os monstros da área.',{r:330,rad:95,cd:3.8,m:2.3,st:{knock:30},ic:'wargstrike',icv:40,fx:'wargstrike',req:'wargtrain'}),
   add('fearbreeze','Brisa do Medo',5,'buff','Dispara várias flechas a cada ataque por alguns segundos.',{cd:20,dur:12,stats:{dbl:[.18,.04],aspd:[.05,.01]},ic:'concentration',fx:'concentration'}),
   add('clusterbomb','Bomba de Fragmentação',5,'trap','Armadilha que explode em estilhaços numa área grande.',{rad:105,cd:4.6,m:2.4,el:'fire',ic:'landmine',fx:'landmineHit'}),
-  add('electricshocker','Choque Elétrico',5,'trap','Armadilha elétrica que paralisa os monstros.',{rad:80,cd:6,m:.8,el:'wind',st:{stun:[1,0,2.5]},ic:'landmine',fx:'landmineHit'}),
+  add('electricshocker','Choque Elétrico',5,'trap','Armadilha elétrica que paralisa os monstros.',{rad:80,cd:6,m:.8,el:'wind',st:{stun:[1,0,2.5]},ic:'landmine',icv:190,fx:'landmineHit'}),
  ],
 };
 const acolyte = {
@@ -154,7 +154,7 @@ const acolyte = {
   add('laudaagnus','Lauda Agnus',5,'heal','Cura forte em você e nos aliados próximos.',{cd:8,rad:200,amt:[70,14],el:'holy',ic:'heal',fx:'heal'}),
   add('epiclesis','Epiclesis',5,'healzone','Árvore sagrada que cura o grupo na área por alguns segundos.',{rad:135,cd:16,dur:6,tick:1,el:'holy',ic:'sanctuary',fx:'sanctuary'}),
   add('duplelight','Luz Dupla',5,'bolt','Dois feixes sagrados no alvo.',{r:360,cd:2.2,m:2.6,el:'holy',ic:'holy',fx:'holy'}),
-  add('oratio','Oratio',5,'debuff','O alvo mais forte fica vulnerável e recebe mais dano.',{r:320,cd:9,el:'holy',st:{vuln:[.15,.03,6]},ic:'judex',fx:'holy'}),
+  add('oratio','Oratio',5,'debuff','O alvo mais forte fica vulnerável e recebe mais dano.',{r:320,cd:9,el:'holy',st:{vuln:[.15,.03,6]},ic:'judex',icv:270,fx:'holy'}),
  ],
 };
 const merchant = {
@@ -181,8 +181,8 @@ const merchant = {
   add('madogear','Licença do Robô',1,'passive','Passiva: pilota o Robô Mágico (libera o Canhão de Prótons) e ganha +5% de defesa.',{stats:{def:.05},ic:'armcannon'}),
   add('armcannon','Canhão de Prótons',5,'area','Disparo que explode na área do alvo.',{r:450,rad:100,cd:4.6,m:3.2,ic:'armcannon',fx:'armcannon',req:'madogear'}),
   add('knuckleboost','Soco Turbinado',5,'melee','O robô dá um soco potente no alvo.',{r:135,cd:2.6,m:2.6,ic:'overthrust',fx:'hammerfall',req:'madogear'}),
-  add('flamelauncher','Lança-Chamas',5,'area','O robô cospe fogo na área do alvo.',{r:300,rad:105,cd:3.6,m:2.4,el:'fire',ic:'armcannon',fx:'fire',req:'madogear'}),
-  add('vulcanarm','Braço Vulcânico',5,'bolt','Rajada rápida de tiros do robô em um alvo.',{r:420,cd:1.9,m:1.9,ic:'armcannon',fx:'armcannon',req:'madogear'}),
+  add('flamelauncher','Lança-Chamas',5,'area','O robô cospe fogo na área do alvo.',{r:300,rad:105,cd:3.6,m:2.4,el:'fire',ic:'armcannon',icv:330,fx:'fire',req:'madogear'}),
+  add('vulcanarm','Braço Vulcânico',5,'bolt','Rajada rápida de tiros do robô em um alvo.',{r:420,cd:1.9,m:1.9,ic:'armcannon',icv:60,fx:'armcannon',req:'madogear'}),
   add('coldslower','Gelo Lento',5,'area','Névoa gelada que deixa os monstros lentos.',{r:330,rad:115,cd:5.5,m:1.2,el:'water',st:{slow:[.5,3]},ic:'frost',fx:'frost',req:'madogear'}),
  ],
 };
@@ -215,7 +215,7 @@ const thief = {
   add('ripper','Castigo de Loki',5,'bolt','Corte lançado à distância.',{r:400,cd:3.1,m:2.3,ic:'ripper',fx:'ripper'}),
   add('crossimpact','Impacto Cruzado',5,'melee','Sete cortes em X num único alvo.',{r:130,cd:3.4,m:3.4,ic:'sonicblow',fx:'sonicblow'}),
   add('darkillusion','Ilusão Sombria',5,'bolt','Surge atrás do alvo e golpeia de surpresa.',{r:380,cd:3,m:2.4,ic:'souldestroyer',fx:'ripper'}),
-  add('meteorassault','Assalto Meteoro',5,'self','Golpe em área ao seu redor que pode atordoar.',{rad:130,cd:4,m:2.5,st:{stun:[.2,.03,1.2]},ic:'counterslash',fx:'counterslash'}),
+  add('meteorassault','Assalto Meteoro',5,'self','Golpe em área ao seu redor que pode atordoar.',{rad:130,cd:4,m:2.5,st:{stun:[.2,.03,1.2]},ic:'counterslash',icv:280,fx:'counterslash'}),
   add('venompressure','Pressão Venenosa',5,'melee','Golpe envenenado no alvo.',{r:125,cd:2.7,m:2.1,st:{poison:[.18,5]},ic:'envenom',fx:'envenom'}),
  ],
 };

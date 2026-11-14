@@ -809,15 +809,36 @@ function packPlayer() {
 /** V19: snapshot only from the server, not from the host's browser. */
 /* V22.5: catálogo único das habilidades online (o MESMO arquivo que o servidor usa: online-skills.json). */
 let onlineCatalog=null;
-fetch('online-skills.json?v=22.5').then(r=>r.json()).then(data=>{onlineCatalog=data;if(run?.authoritative)run.onlineSkillSignature='';}).catch(()=>{});
+fetch('online-skills.json?v=22.5').then(r=>r.json()).then(data=>{onlineCatalog=data;if(run?.authoritative)run.onlineSkillSignature='';
+  for(const s of Object.values(data.skills||{}))if(s.ic&&s.icv)iconVariant(s.ic,s.icv); // V27: prepara as variações de cor
+}).catch(()=>{});
 const skillInfo=id=>onlineCatalog?.skills?.[id]||null;
 const skillName=id=>skillInfo(id)?.n||id;
 const EL_COLORS={fire:'#ff9455',water:'#93ddff',wind:'#c9b6ff',earth:'#d9b77a',holy:'#fff0a5',poison:'#bce37f',ghost:'#e6c6fa'};
 const skillColor=id=>EL_COLORS[skillInfo(id)?.el]||'#f6dcaa';
 const skillIconCache=new Map();
 /** Ícone: usa assets/ro/skill-<ícone>.png quando existe; senão desenha um ícone próprio simples. */
+/* V27: skills da mesma classe que dividem o desenho do ícone (ex.: Canhão de Prótons / Lança-Chamas / Braço
+ * Vulcânico) ganham uma variação de cor (campo icv = giro de matiz). Gerada uma vez, em segundo plano, a partir do
+ * próprio ícone do jogo; até ficar pronta usa o original. */
+const iconVariantCache=new Map();
+function iconVariant(ic,hue){
+  const key=ic+'|'+hue;if(iconVariantCache.has(key))return iconVariantCache.get(key);
+  iconVariantCache.set(key,null);
+  const img=new Image();img.onload=()=>{try{
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');g.drawImage(img,0,0);
+    const data=g.getImageData(0,0,c.width,c.height),px=data.data,rad=hue*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad);
+    // matriz de giro de matiz (mesma do filtro CSS hue-rotate), funciona em todos os navegadores
+    const m=[.213+cos*.787-sin*.213,.715-cos*.715-sin*.715,.072-cos*.072+sin*.928,.213-cos*.213+sin*.143,.715+cos*.285+sin*.140,.072-cos*.072-sin*.283,.213-cos*.213-sin*.787,.715-cos*.715+sin*.715,.072+cos*.928+sin*.072];
+    for(let i=0;i<px.length;i+=4){const r=px[i],gg=px[i+1],b=px[i+2];px[i]=r*m[0]+gg*m[1]+b*m[2];px[i+1]=r*m[3]+gg*m[4]+b*m[5];px[i+2]=r*m[6]+gg*m[7]+b*m[8];}
+    g.putImageData(data,0,0);iconVariantCache.set(key,c.toDataURL());
+    document.querySelectorAll('img[data-icon-variant="'+key+'"]').forEach(el=>{el.src=iconVariantCache.get(key);});
+  }catch{}};img.src='assets/ro/skill-'+ic+'.png';
+  return null;
+}
 function skillIconUrl(id){
   const info=skillInfo(id);
+  if(info?.ic&&info.icv)return iconVariant(info.ic,info.icv)||'assets/ro/skill-'+info.ic+'.png';
   if(info?.ic)return 'assets/ro/skill-'+info.ic+'.png';
   if(skillIconCache.has(id))return skillIconCache.get(id);
   const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');
